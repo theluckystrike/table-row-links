@@ -88,17 +88,22 @@ After a minor or major update, this plugin opens one What's new tab in the backg
 
 "Editor context menu item" is on by default. Turn it off to hide the menu action; the commands remain available. Obsidian's Hotkeys settings lets you assign keys to the commands. The plugin sets no default hotkey.
 
-The Pro section has the sponsor link, sign-in action, status, Refresh and Sign out. The screenshots use a local test sponsorship response, without a payment or a live GitHub request.
-
 ## FAQ
 
 ### Does the link survive a moved row?
 
 The plugin finds the marker, rather than a saved line number. Move the whole row with its comment to keep that reference. Renaming the note or vault does not rewrite copied URI links. Update the path or copy a new link after a rename. If two rows have the same id, the first matching data row is the target.
 
-### What was not tested?
+## NoteMods Pro
 
-The app tests run on macOS with the earliest supported and latest public desktop versions. Mobile devices, Windows, Linux, external application URI launch, Sync conflicts, large vault performance, third-party themes and live GitHub payment/sign-in were not tested. The app test stubs the clipboard boundary and the sponsorship response. The source uses no Node or Electron API, but this is not a mobile test result.
+One sponsorship unlocks Pro in this plugin and across the full NoteMods collection. Lock in the $15 lifetime tier on [GitHub Sponsors](https://github.com/sponsors/theluckystrike) before December 31, when the lifetime price moves from $15 to $29.
+
+| Plan | Price | Included |
+| --- | --- | --- |
+| Free | $0 | Core features with no account required |
+| NoteMods Pro | $5 monthly or $15 lifetime through Dec 31 ($29 after) | All Pro features in this plugin and every NoteMods plugin |
+
+Explore the [NoteMods starter vault](https://notemods.com/starter-vault/) or use the [quick install guide](https://notemods.com/install-now/) to get set up in minutes.
 
 ## Payment, account and network
 
