@@ -37,7 +37,8 @@ export function isDivider(line: string): boolean {
 
 export function codeFences(lines: string[]): boolean[] {
 	let fence: { char: string; length: number } | null = null;
-	return lines.map((line) => {
+	return lines.map((raw, i) => {
+		const line = i === 0 ? raw.replace(/^\uFEFF/, '') : raw;
 		const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
 		if (fence) {
 			if (m && m[1]![0] === fence.char && m[1]!.length >= fence.length && !m[2]!.trim()) fence = null;
@@ -87,8 +88,22 @@ export function rowLabel(line: string, index: number): string {
 	return text === '' ? `Row ${index}` : Array.from(text).slice(0, 40).join('');
 }
 
+function replaceLoneSurrogates(text: string): string {
+	let out = '';
+	for (let i = 0; i < text.length; i++) {
+		const c = text.charCodeAt(i);
+		const high = c >= 0xd800 && c <= 0xdbff;
+		const low = c >= 0xdc00 && c <= 0xdfff;
+		const next = i + 1 < text.length ? text.charCodeAt(i + 1) : -1;
+		const prev = i > 0 ? text.charCodeAt(i - 1) : -1;
+		if ((high && !(next >= 0xdc00 && next <= 0xdfff)) || (low && !(prev >= 0xd800 && prev <= 0xdbff))) out += '\uFFFD';
+		else out += text[i];
+	}
+	return out;
+}
+
 function uriPart(text: string): string {
-	return encodeURIComponent(text).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+	return encodeURIComponent(replaceLoneSurrogates(text)).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 }
 
 export function rowLink(label: string, vault: string, file: string, id: string): string {
@@ -116,13 +131,14 @@ export function rowAnchor(lines: string[], index: number, vault: string, path: s
 }
 
 export function findMarkedLine(text: string, id: string): number {
-	if (!ID_RE.test(id)) return -1;
-	const lines = text.split('\n');
+	if (typeof text !== 'string' || typeof id !== 'string' || !ID_RE.test(id)) return -1;
+	const lines = text.split(/\r\n|\r|\n/);
 	return dataRows(lines).find((i) => markerId(lines[i]!) === id) ?? -1;
 }
 
 export function markedRows(text: string | string[]): { id: string; line: number; label: string }[] {
-	const lines = Array.isArray(text) ? text : text.split('\n');
+	if (!Array.isArray(text) && typeof text !== 'string') return [];
+	const lines = Array.isArray(text) ? text : text.split(/\r\n|\r|\n/);
 	return [...rowIndexes(lines)].flatMap(([line, index]) => {
 		const id = markerId(lines[line]!);
 		return id ? [{ id, line, label: rowLabel(lines[line]!, index) }] : [];
@@ -131,6 +147,7 @@ export function markedRows(text: string | string[]): { id: string; line: number;
 
 /** Reference checks happen in the plugin. The caller supplies ids to keep. */
 export function removeUnusedAnchors(text: string, referenced: ReadonlySet<string> = new Set()): { text: string; removed: number } {
+	if (typeof text !== 'string') return { text: '', removed: 0 };
 	const lines = text.split('\n');
 	let removed = 0;
 	for (const i of dataRows(lines)) {

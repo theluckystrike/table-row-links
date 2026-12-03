@@ -70,7 +70,10 @@ export default class TableRowLinksPlugin extends Plugin {
 		});
 	}
 
-	onunload(): void { resetPro(); }
+	onunload(): void {
+		resetPro();
+		this.pro = null;
+	}
 	async loadSettings(): Promise<void> { this.settings = normalizeSettings(await this.loadData() as Partial<TableRowLinksSettings> | null); }
 	async saveSettings(): Promise<void> { await this.saveData(this.settings); }
 
@@ -92,10 +95,10 @@ export default class TableRowLinksPlugin extends Plugin {
 	}
 
 	async openRow(params: Record<string, string>, newTab = false): Promise<void> {
-		const path = params.file ?? '';
-		const id = params.row ?? '';
+		const path = (params?.file ?? '').trim().replace(/\\/g, '/').replace(/^\/+/, '');
+		const id = (params?.row ?? '').trim();
 		const file = this.app.vault.getAbstractFileByPath(path);
-		if ((params.vault && params.vault !== this.app.vault.getName()) || !(file instanceof TFile) || file.extension !== 'md') {
+		if ((params?.vault && params.vault !== this.app.vault.getName()) || !(file instanceof TFile) || file.extension !== 'md') {
 			new Notice(`File not found: ${path}`); return;
 		}
 		try {
@@ -134,7 +137,8 @@ export default class TableRowLinksPlugin extends Plugin {
 				try {
 					const p = new URL(m[0].replace(/&amp;/g, '&')).searchParams;
 					const row = /^[a-z0-9]{6}(?![a-z0-9])/.exec(p.get('row') ?? '')?.[0];
-					if (row && p.get('file') === file.path && (!p.get('vault') || p.get('vault') === this.app.vault.getName())) keep.add(row);
+					const uriFile = (p.get('file') ?? '').trim().replace(/\\/g, '/').replace(/^\/+/, '');
+					if (row && uriFile === file.path && (!p.get('vault') || p.get('vault') === this.app.vault.getName())) keep.add(row);
 				} catch { /* Invalid links do not retain an anchor. */ }
 			}
 			// A wikilink in a table cell escapes its alias pipe. A Markdown link can encode its path.
