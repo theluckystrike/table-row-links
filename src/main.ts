@@ -60,6 +60,7 @@ export default class TableRowLinksPlugin extends Plugin {
 				const file = link.path ? this.app.metadataCache.getFirstLinkpathDest(link.path, ctx.sourcePath) : this.app.vault.getAbstractFileByPath(ctx.sourcePath);
 				if (!(file instanceof TFile) || findMarkedLine(await this.app.vault.cachedRead(file), id) < 0) continue;
 				anchor.classList.add('table-row-links-anchor');
+				anchor.setAttribute('aria-label', `Open table row ${id} in ${file.basename}`);
 				child.registerDomEvent(el, 'click', (event) => {
 					if (!event.composedPath().includes(anchor)) return;
 					if (!isPro() || event.button !== 0) return;
@@ -155,7 +156,7 @@ export default class TableRowLinksPlugin extends Plugin {
 		if (editor.getValue() !== before) { new Notice('The note changed during the scan. Run the command again.'); return; }
 		const result = removeUnusedAnchors(before, keep);
 		if (result.removed) editor.setValue(result.text);
-		new Notice(`Removed ${result.removed} unused row anchors`);
+		new Notice(result.removed === 0 ? 'No unused row anchors found' : `Removed ${result.removed} unused row ${result.removed === 1 ? 'anchor' : 'anchors'}`);
 	}
 }
 
@@ -163,6 +164,7 @@ export class RowJumpModal extends FuzzySuggestModal<RowItem> {
 	constructor(app: App, private readonly rows: RowItem[], private readonly pick: (row: RowItem) => void) {
 		super(app);
 		this.setPlaceholder('Find a marked table row');
+		this.emptyStateText = 'No marked table rows found. Use "Copy link to this table row" on a data row first.';
 		this.modalEl.addClass('table-row-links-modal');
 	}
 	getItems(): RowItem[] { return this.rows; }

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { App } from 'obsidian-test-mocks/obsidian';
-import TableRowLinksPlugin from '../src/main';
+import TableRowLinksPlugin, { RowJumpModal } from '../src/main';
 import { bindPro, resetPro } from '../src/pro';
 import { dataRows, findMarkedLine, markedRows, removeUnusedAnchors, rowLink } from '../src/rows';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/settings';
@@ -69,5 +69,12 @@ describe('edge-case hardening', () => {
 		plugin.onunload();
 		expect(plugin.pro).toBeNull();
 		resetPro();
+	});
+
+	it('provides a helpful empty state in RowJumpModal', () => {
+		const app = App.createConfigured__({ files: {} });
+		const modal = new RowJumpModal(app as never, [], () => undefined);
+		expect(modal.emptyStateText).toContain('No marked table rows found');
+		expect(modal.getItems()).toEqual([]);
 	});
 });
