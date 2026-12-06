@@ -123,11 +123,11 @@ After a successful check, Pro can work offline for up to 14 days. Sign out or a 
 
 Report a bug in this repository's issue tracker. Include the Obsidian version, editing or reading mode, and a small table that shows the problem. Remove private note text before you share it. The plugin uses the MIT license.
 
-## Thirty-second quickstart
+## 30-second workflow quickstart
 
-1. Open Obsidian Settings, select Community plugins, and enable Table Row Links.
-2. Open the Table Row Links settings tab to review default vault options.
-3. Run the main command from the Obsidian command palette to test it on any note.
+1. Open a note with a Markdown table in Source mode and place your cursor on any data row below the header separator.
+2. Run "Copy link to this table row" from the command palette or right-click menu to insert a `%%row:id%%` anchor and copy the Markdown link.
+3. Paste that link into another note and click it to jump straight back to that exact row, or run "Jump to table row..." to filter marked rows.
 
 ## Free and Pro comparison
 
@@ -142,3 +142,7 @@ Report a bug in this repository's issue tracker. Include the Obsidian version, e
 - [Try monthly Pro ($9/mo, cancel anytime)](https://github.com/sponsors/theluckystrike/sponsorships?sponsor=theluckystrike&tier_id=690564&frequency=recurring)
 - [Try 60 free Obsidian browser tools](https://notemods.com/tools/)
 - [Download 35 Obsidian Starter Vaults](https://notemods.com/starter-vault/)
+
+## Need a custom Obsidian plugin for work
+
+If your team wants a workflow built for your vault, check [custom Obsidian plugin development](https://notemods.com/custom/) with a $199 tweak, a $999 sprint, or a $9,999 same-day dedicated build. For ready-made plugins, [NoteMods Pro](https://notemods.com/pro/) unlocks every Pro feature for $9/mo monthly or $29 lifetime.
