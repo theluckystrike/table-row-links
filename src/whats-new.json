@@ -1,9 +1,9 @@
 {
 	"id": "table-row-links",
 	"name": "Table Row Links",
-	"version": "1.1.11",
+	"version": "1.1.12",
 	"changes": [
-		"The row jump modal now shows a helpful empty state when no marked rows exist, row links expose descriptive aria-label text in Reading view, and cleanup notices use proper singular and zero phrasing."
+		"Reading view row links now support Enter key activation and tooltips, the row jump modal exposes ARIA labels, vault scans skip unreadable notes safely, and anchor cleanup aborts without deleting anchors if a note fails to read."
 	],
 	"tip": "Run Jump to table row... and type part of a label to move the cursor to a marked row in this note.",
 	"thanks": "Hi, I am Michael, a solo developer in Poland. Table Row Links is one of over 100 small plugins that I make. Thank you for trusting it with your tables.",

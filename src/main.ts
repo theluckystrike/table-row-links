@@ -58,12 +58,27 @@ export default class TableRowLinksPlugin extends Plugin {
 				const id = link.subpath.startsWith('#^') ? link.subpath.slice(2) : '';
 				if (!ID_RE.test(id)) continue;
 				const file = link.path ? this.app.metadataCache.getFirstLinkpathDest(link.path, ctx.sourcePath) : this.app.vault.getAbstractFileByPath(ctx.sourcePath);
-				if (!(file instanceof TFile) || findMarkedLine(await this.app.vault.cachedRead(file), id) < 0) continue;
+				if (!(file instanceof TFile)) continue;
+				let content: string;
+				try {
+					content = await this.app.vault.cachedRead(file);
+				} catch {
+					continue;
+				}
+				if (findMarkedLine(content, id) < 0) continue;
+				const label = `Open table row ${id} in ${file.basename}`;
 				anchor.classList.add('table-row-links-anchor');
-				anchor.setAttribute('aria-label', `Open table row ${id} in ${file.basename}`);
+				anchor.setAttribute('aria-label', label);
+				anchor.setAttribute('title', label);
 				child.registerDomEvent(el, 'click', (event) => {
 					if (!event.composedPath().includes(anchor)) return;
 					if (!isPro() || event.button !== 0) return;
+					event.preventDefault(); event.stopImmediatePropagation();
+					void this.openRow({ file: file.path, row: id }, event.ctrlKey || event.metaKey);
+				}, { capture: true });
+				child.registerDomEvent(el, 'keydown', (event) => {
+					if (event.key !== 'Enter' || !event.composedPath().includes(anchor)) return;
+					if (!isPro()) return;
 					event.preventDefault(); event.stopImmediatePropagation();
 					void this.openRow({ file: file.path, row: id }, event.ctrlKey || event.metaKey);
 				}, { capture: true });
@@ -117,7 +132,12 @@ export default class TableRowLinksPlugin extends Plugin {
 		const rows: RowItem[] = [];
 		for (const file of this.app.vault.getMarkdownFiles().sort((a, b) => a.path.localeCompare(b.path))) {
 			const active = this.app.workspace.getActiveViewOfType(MarkdownView);
-			const text = active?.file === file ? active.editor.getValue() : await this.app.vault.cachedRead(file);
+			let text: string;
+			try {
+				text = active?.file === file ? active.editor.getValue() : await this.app.vault.cachedRead(file);
+			} catch {
+				continue;
+			}
 			rows.push(...markedRows(text).map((row) => ({ ...row, path: file.path })));
 		}
 		if (!isPro()) return;
@@ -132,7 +152,13 @@ export default class TableRowLinksPlugin extends Plugin {
 		const before = editor.getValue();
 		const keep = new Set<string>();
 		for (const source of this.app.vault.getMarkdownFiles()) {
-			const text = source === file ? before : await this.app.vault.cachedRead(source);
+			let text: string;
+			try {
+				text = source === file ? before : await this.app.vault.cachedRead(source);
+			} catch {
+				new Notice('Could not read all notes in the vault. No row anchors were removed.');
+				return;
+			}
 			// A bare URI can end before punctuation. An HTML link can encode its ampersands.
 			for (const m of text.matchAll(/obsidian:\/\/table-row\?[^\s)<>"']+/g)) {
 				try {
@@ -166,8 +192,10 @@ export class RowJumpModal extends FuzzySuggestModal<RowItem> {
 		this.setPlaceholder('Find a marked table row');
 		this.emptyStateText = 'No marked table rows found. Use "Copy link to this table row" on a data row first.';
 		this.modalEl.addClass('table-row-links-modal');
+		this.modalEl.setAttribute('aria-label', 'Jump to table row');
+		this.inputEl?.setAttribute('aria-label', 'Filter marked table rows');
 	}
 	getItems(): RowItem[] { return this.rows; }
-	getItemText(item: RowItem): string { return `${item.label}${item.path ? ` — ${item.path}` : ''} (line ${item.line + 1}, ${item.id})`; }
+	getItemText(item: RowItem): string { return `${item.label}${item.path ? `, ${item.path}` : ''} (line ${item.line + 1}, ${item.id})`; }
 	onChooseItem(item: RowItem): void { this.pick(item); }
 }

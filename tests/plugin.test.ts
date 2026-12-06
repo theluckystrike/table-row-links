@@ -71,10 +71,52 @@ describe('edge-case hardening', () => {
 		resetPro();
 	});
 
-	it('provides a helpful empty state in RowJumpModal', () => {
+	it('provides a helpful empty state and ARIA labels in RowJumpModal', () => {
 		const app = App.createConfigured__({ files: {} });
-		const modal = new RowJumpModal(app as never, [], () => undefined);
+		const modal = new RowJumpModal(app as never, [{ id: 'abc123', line: 2, label: 'Apples', path: 'Notes/Fruit.md' }], () => undefined);
 		expect(modal.emptyStateText).toContain('No marked table rows found');
-		expect(modal.getItems()).toEqual([]);
+		expect(modal.modalEl.getAttribute('aria-label')).toBe('Jump to table row');
+		expect(modal.inputEl?.getAttribute('aria-label')).toBe('Filter marked table rows');
+		expect(modal.getItems()).toHaveLength(1);
+		expect(modal.getItemText({ id: 'abc123', line: 2, label: 'Apples', path: 'Notes/Fruit.md' })).toBe('Apples, Notes/Fruit.md (line 3, abc123)');
+	});
+
+	it('aborts removeUnused without deleting anchors when another vault note cannot be read', async () => {
+		const marked = '| Fruit | Count |\n|---|---|\n| Apples %%row:abc123%% | 3 |\n| Pears %%row:def456%% | 2 |';
+		const app = App.createConfigured__({ files: { 'Notes/Fruit.md': marked, 'Broken.md': 'ref' } });
+		vi.spyOn(app.vault, 'cachedRead').mockRejectedValueOnce(new Error('read failed'));
+		const plugin = new TableRowLinksPlugin(app as never, manifest as never);
+		const fakePro = { isPro: () => true, onChange: () => () => undefined };
+		plugin.pro = fakePro as never;
+		bindPro(fakePro as never);
+		try {
+			let value = marked;
+			const editor = { getValue: () => value, setValue: (s: string) => { value = s; } };
+			await plugin.removeUnused(editor as never, app.vault.getAbstractFileByPath('Notes/Fruit.md') as never);
+			expect(value).toBe(marked);
+		} finally {
+			plugin.onunload();
+			resetPro();
+		}
+	});
+
+	it('skips unreadable notes during searchVault without throwing', async () => {
+		const marked = '| Fruit | Count |\n|---|---|\n| Apples %%row:abc123%% | 3 |';
+		const app = App.createConfigured__({ files: { 'A.md': 'bad', 'B.md': marked } });
+		const origRead = app.vault.cachedRead.bind(app.vault);
+		vi.spyOn(app.vault, 'cachedRead').mockImplementation(async (file) => {
+			if (file.path === 'A.md') throw new Error('unreadable');
+			return origRead(file);
+		});
+		const plugin = new TableRowLinksPlugin(app as never, manifest as never);
+		const fakePro = { isPro: () => true, onChange: () => () => undefined };
+		plugin.pro = fakePro as never;
+		bindPro(fakePro as never);
+		try {
+			await expect(plugin.searchVault()).resolves.toBeUndefined();
+		} finally {
+			plugin.onunload();
+			resetPro();
+		}
 	});
 });
