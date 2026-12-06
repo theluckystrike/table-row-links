@@ -2,7 +2,7 @@ import { FuzzySuggestModal, MarkdownRenderChild, MarkdownView, Notice, Plugin, T
 import { createGitHubSponsors, guardSponsorsPro } from './license/github-obsidian';
 import type { SponsorsManager } from './license/index';
 import { SPONSORS, bindPro, isPro, resetPro } from './pro';
-import { ID_RE, dataRows, findMarkedLine, markedRows, removeUnusedAnchors, rowAnchor } from './rows';
+import { ID_RE, dataRows, findMarkedLine, formatRowLinksList, markedRows, removeUnusedAnchors, rowAnchor } from './rows';
 import { DEFAULT_SETTINGS, normalizeSettings, TableRowLinksSettingTab, type TableRowLinksSettings } from './settings';
 import { setupHello } from './hello/index';
 import WHATS_NEW from './whats-new.json';
@@ -35,6 +35,14 @@ export default class TableRowLinksPlugin extends Plugin {
 			editorCheckCallback: (checking, editor, ctx) => {
 				const available = !!ctx.file && dataRows(editor.getValue().split('\n')).includes(editor.getCursor().line);
 				if (available && !checking) void this.copyRowLink(editor, ctx.file);
+				return available;
+			},
+		});
+		this.addCommand({
+			id: 'copy-all-row-links', name: 'Copy all marked row links in this note',
+			editorCheckCallback: (checking, editor, ctx) => {
+				const available = !!ctx.file && markedRows(editor.getValue()).length > 0;
+				if (available && !checking) void this.copyAllRowLinks(editor, ctx.file);
 				return available;
 			},
 		});
@@ -102,6 +110,20 @@ export default class TableRowLinksPlugin extends Plugin {
 			await navigator.clipboard.writeText(result.link);
 			new Notice('Copied the table row link');
 		} catch { new Notice('Could not copy the row link. The anchor is saved; try the copy command again.'); }
+	}
+
+	async copyAllRowLinks(editor: Editor, file: TFile): Promise<void> {
+		const result = formatRowLinksList(editor.getValue(), this.app.vault.getName(), file.path);
+		if (result.count === 0) {
+			new Notice('No marked table rows found in this note');
+			return;
+		}
+		try {
+			await navigator.clipboard.writeText(result.markdown);
+			new Notice(`Copied ${result.count} table row ${result.count === 1 ? 'link' : 'links'}`);
+		} catch {
+			new Notice('Could not copy the table row links. Try the copy command again.');
+		}
 	}
 
 	position(editor: Editor, line: number): void {

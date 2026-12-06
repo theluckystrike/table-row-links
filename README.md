@@ -39,6 +39,10 @@ If the row id is missing, the note opens at the top and a notice gives the missi
 
 <img src="https://raw.githubusercontent.com/theluckystrike/table-row-links/HEAD/docs/reading.png" alt="The Fruit orders table in reading view with cell values and no visible row comments" width="720">
 
+### Copy all marked row links
+
+Run "Copy all marked row links in this note" to put a Markdown bullet list of every marked table row in the current note onto your clipboard. Paste that list into a project dashboard, summary note, or message to keep a quick index of your marked rows. The command appears when the active note contains at least one marked row.
+
 ### Jump inside the current note
 
 Run "Jump to table row..." in the editor to see the marked rows of the current note. Type part of a label or id to filter the list. Each item shows its label, line number and id. Select a result to move the cursor to that row. Rows without a marker do not appear until you copy a link from them.

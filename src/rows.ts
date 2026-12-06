@@ -145,6 +145,12 @@ export function markedRows(text: string | string[]): { id: string; line: number;
 	});
 }
 
+export function formatRowLinksList(text: string | string[], vault: string, filePath: string): { markdown: string; count: number } {
+	const rows = markedRows(text);
+	const markdown = rows.map((row) => `- ${rowLink(row.label, vault, filePath, row.id)}`).join('\n');
+	return { markdown, count: rows.length };
+}
+
 /** Reference checks happen in the plugin. The caller supplies ids to keep. */
 export function removeUnusedAnchors(text: string, referenced: ReadonlySet<string> = new Set()): { text: string; removed: number } {
 	if (typeof text !== 'string') return { text: '', removed: 0 };

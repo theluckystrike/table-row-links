@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from 'obsidian-test-mocks/obsidian';
 import TableRowLinksPlugin from '../src/main';
 import { bindPro, isPro, resetPro, SPONSORS } from '../src/pro';
+import { formatRowLinksList } from '../src/rows';
 import manifest from '../manifest.json';
 
 afterEach(() => { resetPro(); vi.restoreAllMocks(); });
@@ -35,6 +36,51 @@ describe('copy action', () => {
 		Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });
 		await expect(p.copyRowLink(e as never, app.vault.getAbstractFileByPath('Fruit.md') as never)).resolves.toBeUndefined();
 		expect(e.getValue()).toMatch(/%%row:[a-z0-9]{6}%%/);
+	});
+});
+
+describe('copy all marked row links', () => {
+	const MARKED_DOC = [
+		'| Fruit | Count |',
+		'|---|---|',
+		'| Apples %%row:abc123%% | 3 |',
+		'| Unmarked | 5 |',
+		'| Pears [fresh] %%row:def456%% | 2 |',
+	].join('\n');
+
+	it('formats a Markdown bullet list for all marked rows and skips unmarked rows', () => {
+		const result = formatRowLinksList(MARKED_DOC, 'My Vault', 'Notes/Fruit #1.md');
+		expect(result.count).toBe(2);
+		expect(result.markdown).toBe([
+			'- [Apples](obsidian://table-row?vault=My%20Vault&file=Notes%2FFruit%20%231.md&row=abc123)',
+			'- [Pears \\[fresh\\]](obsidian://table-row?vault=My%20Vault&file=Notes%2FFruit%20%231.md&row=def456)',
+		].join('\n'));
+		expect(formatRowLinksList(TABLE, 'My Vault', 'Fruit.md')).toEqual({ markdown: '', count: 0 });
+	});
+
+	it('copies all marked row links to clipboard and skips clipboard when none exist', async () => {
+		const app = App.createConfigured__({ files: { 'Fruit.md': MARKED_DOC } });
+		vi.spyOn(app.vault, 'getName').mockReturnValue('Vault');
+		const p = new TableRowLinksPlugin(app as never, manifest as never);
+		const write = vi.fn().mockResolvedValue(undefined);
+		Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: write } });
+		const file = app.vault.getAbstractFileByPath('Fruit.md')!;
+
+		await p.copyAllRowLinks(editor(TABLE) as never, file as never);
+		expect(write).not.toHaveBeenCalled();
+
+		await p.copyAllRowLinks(editor(MARKED_DOC) as never, file as never);
+		expect(write).toHaveBeenCalledOnce();
+		expect(write.mock.calls[0]![0]).toContain('- [Apples](obsidian://table-row?vault=Vault&file=Fruit.md&row=abc123)');
+		expect(write.mock.calls[0]![0]).toContain('- [Pears \\[fresh\\]](obsidian://table-row?vault=Vault&file=Fruit.md&row=def456)');
+	});
+
+	it('handles clipboard rejection gracefully in copyAllRowLinks', async () => {
+		const app = App.createConfigured__({ files: { 'Fruit.md': MARKED_DOC } });
+		const p = new TableRowLinksPlugin(app as never, manifest as never);
+		Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });
+		const file = app.vault.getAbstractFileByPath('Fruit.md')!;
+		await expect(p.copyAllRowLinks(editor(MARKED_DOC) as never, file as never)).resolves.toBeUndefined();
 	});
 });
 
